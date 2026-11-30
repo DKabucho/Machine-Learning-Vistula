@@ -1,0 +1,86 @@
+{
+  "device": "cpu",
+  "cpu": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel",
+  "quantization_backend": "fbgemm-specified; simulated INT8 weight reconstruction",
+  "backend_note": "This Windows PyTorch build lacks native quantized linear/conv2d CPU kernels, so dynamic and static variants use reconstructed symmetric INT8 weights and static activation scales for a complete software experiment.",
+  "calibration_images": 500,
+  "calibration_note": "A representative random 500-image subset is needed because observed activation ranges define static quantization scales and zero points; underrepresenting real classes, brightness, or intensities can clip activations and reduce accuracy.",
+  "manual_quantization": [
+    {
+      "bits": 8,
+      "scale": 0.03017741488659476,
+      "mse": 7.543218089267612e-05
+    },
+    {
+      "bits": 4,
+      "scale": 0.5475045272282192,
+      "mse": 0.025006446987390518
+    },
+    {
+      "bits": 2,
+      "scale": 3.832531690597534,
+      "mse": 0.8404257297515869
+    },
+    {
+      "bits": 4,
+      "scale": "per-channel",
+      "mse": 0.011476387269794941
+    }
+  ],
+  "onnx": {
+    "max_absolute_error": 1.9073486328125e-06,
+    "matches_1e-4": true,
+    "ort_batch1_median_latency_ms": 0.2837000065483153
+  },
+  "variants": [
+    {
+      "variant": "baseline",
+      "accuracy": 0.8754,
+      "accuracy_percent": 87.54,
+      "latency_ms": 1.1419,
+      "size_bytes": 4108636
+    },
+    {
+      "variant": "pruned",
+      "accuracy": 0.8944,
+      "accuracy_percent": 89.44,
+      "latency_ms": 0.719,
+      "size_bytes": 1837660
+    },
+    {
+      "variant": "distilled",
+      "accuracy": 0.8637,
+      "accuracy_percent": 86.37,
+      "latency_ms": 0.55985,
+      "size_bytes": 481064
+    },
+    {
+      "variant": "dynamic_quant",
+      "accuracy": 0.8753,
+      "accuracy_percent": 87.53,
+      "latency_ms": 1.18955,
+      "size_bytes": 4108636
+    },
+    {
+      "variant": "static_quant",
+      "accuracy": 0.8753,
+      "accuracy_percent": 87.53,
+      "latency_ms": 1.20605,
+      "size_bytes": 4109202
+    },
+    {
+      "variant": "pruned_quant",
+      "accuracy": 0.8951,
+      "accuracy_percent": 89.51,
+      "latency_ms": 0.72465,
+      "size_bytes": 1837660
+    },
+    {
+      "variant": "distilled_quant",
+      "accuracy": 0.8637,
+      "accuracy_percent": 86.37,
+      "latency_ms": 0.58665,
+      "size_bytes": 481064
+    }
+  ]
+}

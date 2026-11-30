@@ -1,0 +1,8 @@
+variant,accuracy,accuracy_percent,latency_ms,size_bytes
+baseline,0.8754,87.54,1.1419,4108636
+pruned,0.8944,89.44,0.719,1837660
+distilled,0.8637,86.37,0.55985,481064
+dynamic_quant,0.8753,87.53,1.18955,4108636
+static_quant,0.8753,87.53,1.20605,4109202
+pruned_quant,0.8951,89.51,0.72465,1837660
+distilled_quant,0.8637,86.37,0.58665,481064
