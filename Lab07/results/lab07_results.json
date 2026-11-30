@@ -1,0 +1,18 @@
+{
+  "device": "cpu",
+  "seed": 42,
+  "baseline_parameters": 1026314,
+  "baseline_accuracy": 0.9174,
+  "baseline_dense_bytes": 4109296,
+  "baseline_sparse_bytes": 5367133,
+  "plain_student": {
+    "parameters": 119530,
+    "accuracy": 0.9047,
+    "latency_ms_batch1": 0.6060499872546643
+  },
+  "distilled_student": {
+    "parameters": 119530,
+    "accuracy": 0.898,
+    "latency_ms_batch1": 0.5672500119544566
+  }
+}

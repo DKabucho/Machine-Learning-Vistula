@@ -1,0 +1,4 @@
+method,structured_fraction,accuracy,accuracy_percent,parameters,latency_ms_batch1,macs_per_image
+structured,0.1,0.9251,92.51,902563,1.0976,1156254776
+structured,0.25,0.9217,92.17,728618,0.86525,671228416
+structured,0.5,0.9191,91.91,458570,0.67985,199502336

@@ -1,0 +1,7 @@
+model,parameters,accuracy,accuracy_percent,dense_bytes,latency_ms_batch1,macs_per_image,wall_seconds_training,method,structured_fraction
+oversized_teacher,1026314,0.9174,91.74,4109296,1.0991,1589119488,383.176,,
+structured_10,902563,0.9251,92.51,3614128,1.0976,1156254776,0,structured,0.1
+structured_25,728618,0.9217,92.17,2918512,0.86525,671228416,0,structured,0.25
+structured_50,458570,0.9191,91.91,1838320,0.67985,199502336,0,structured,0.5
+plain_student,119530,0.9047,90.47,481584,0.60605,66777728,0,,
+distilled_student,119530,0.898,89.8,481584,0.56725,66777728,0,,
