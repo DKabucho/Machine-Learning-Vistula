@@ -1,0 +1,182 @@
+{
+  "environment": {
+    "python": "3.11.8",
+    "torch": "2.3.1",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 158 Stepping 13, GenuineIntel",
+    "logical_cpus": 12,
+    "seed": 42
+  },
+  "protocol": {
+    "workload": "single-sample Fashion-MNIST CNN inference",
+    "model": "32/64-channel 2-convolution CNN",
+    "dataset": "FashionMNIST test set",
+    "metric": "latency percentiles (ms) and throughput (samples/s)",
+    "warmup_repetitions": 10,
+    "measurement_repetitions": 100,
+    "seed": 42,
+    "controlled_conditions": [
+      "Close unnecessary applications before benchmarking",
+      "Connect laptop to AC power",
+      "Run from the same Python environment and repository",
+      "Use CPU only"
+    ]
+  },
+  "latency": {
+    "cold_start_ms": 10.608899996441323,
+    "warmup_median_ms": 0.609350001468556,
+    "p50_ms": 0.6318499981716741,
+    "p95_ms": 1.8678800017369206,
+    "p99_ms": 4.011686004669175,
+    "mean_ms": 0.798191000285442
+  },
+  "throughput": [
+    {
+      "batch_size": 1,
+      "mean_seconds": 0.0006944500004465226,
+      "samples_per_second": 1439.9884791662648
+    },
+    {
+      "batch_size": 2,
+      "mean_seconds": 0.0013145249999070075,
+      "samples_per_second": 1521.462125209855
+    },
+    {
+      "batch_size": 4,
+      "mean_seconds": 0.002898875000391854,
+      "samples_per_second": 1379.8456295836495
+    },
+    {
+      "batch_size": 8,
+      "mean_seconds": 0.0067644199996721,
+      "samples_per_second": 1182.658675893542
+    },
+    {
+      "batch_size": 16,
+      "mean_seconds": 0.007852794999780598,
+      "samples_per_second": 2037.4911099101694
+    },
+    {
+      "batch_size": 32,
+      "mean_seconds": 0.010037179998835199,
+      "samples_per_second": 3188.146471789243
+    },
+    {
+      "batch_size": 64,
+      "mean_seconds": 0.01894700000011653,
+      "samples_per_second": 3377.8434580464655
+    },
+    {
+      "batch_size": 128,
+      "mean_seconds": 0.025110705000770395,
+      "samples_per_second": 5097.427571072694
+    }
+  ],
+  "thread_scaling": [
+    {
+      "threads": 1,
+      "median_latency_ms": 0.947149997955421,
+      "speedup": 1.0,
+      "ideal_speedup": 1.0
+    },
+    {
+      "threads": 2,
+      "median_latency_ms": 0.6921000021975487,
+      "speedup": 1.368516103089207,
+      "ideal_speedup": 2.0
+    },
+    {
+      "threads": 4,
+      "median_latency_ms": 0.5933500033279415,
+      "speedup": 1.5962753731239738,
+      "ideal_speedup": 4.0
+    },
+    {
+      "threads": 8,
+      "median_latency_ms": 0.5351999971026089,
+      "speedup": 1.769712262860556,
+      "ideal_speedup": 8.0
+    },
+    {
+      "threads": 12,
+      "median_latency_ms": 0.6127500018919818,
+      "speedup": 1.5457364259990465,
+      "ideal_speedup": 12.0
+    }
+  ],
+  "roofline": {
+    "peak_gflops": 358.4,
+    "peak_note": "estimated from CPU model family and available logical CPUs; verify with CPU vendor data",
+    "matrix_multiplications": [
+      {
+        "size": 128,
+        "time_seconds": 4.059999992023222e-05,
+        "achieved_gflops": 103.30798049853813,
+        "arithmetic_intensity_flop_per_byte": 21.333333333333332,
+        "classification": "memory-bound"
+      },
+      {
+        "size": 256,
+        "time_seconds": 0.00015329999951063655,
+        "achieved_gflops": 218.88083566283288,
+        "arithmetic_intensity_flop_per_byte": 42.666666666666664,
+        "classification": "compute-bound"
+      },
+      {
+        "size": 512,
+        "time_seconds": 0.0009993999992730096,
+        "achieved_gflops": 268.5966141637654,
+        "arithmetic_intensity_flop_per_byte": 85.33333333333333,
+        "classification": "compute-bound"
+      },
+      {
+        "size": 1024,
+        "time_seconds": 0.007857500000682194,
+        "achieved_gflops": 273.3036777363734,
+        "arithmetic_intensity_flop_per_byte": 170.66666666666666,
+        "classification": "compute-bound"
+      },
+      {
+        "size": 2048,
+        "time_seconds": 0.04983090000314405,
+        "achieved_gflops": 344.76337338711613,
+        "arithmetic_intensity_flop_per_byte": 341.3333333333333,
+        "classification": "compute-bound"
+      }
+    ],
+    "element_wise_add": [
+      {
+        "size": 1048576,
+        "time_seconds": 0.0004214000000501983,
+        "achieved_gbps": 29.85978167655693,
+        "classification": "memory-bound"
+      },
+      {
+        "size": 4194304,
+        "time_seconds": 0.0028642500001296867,
+        "achieved_gbps": 17.57236553992183,
+        "classification": "memory-bound"
+      },
+      {
+        "size": 16777216,
+        "time_seconds": 0.012637699997867458,
+        "achieved_gbps": 15.930635482245405,
+        "classification": "memory-bound"
+      }
+    ]
+  },
+  "emissions": {
+    "available": true,
+    "training_emissions_kg": 8.261216136615412e-07,
+    "inference_emissions_kg": 8.52741021640859e-07,
+    "note": "CodeCarbon estimates are affected by missing RAPL power counters, regional carbon-intensity data, device type, and tracker overhead."
+  },
+  "runtime_comparison": {
+    "pytorch_median_ms": 0.6226000004971866,
+    "pytorch_p95_ms": 1.0618849966704147,
+    "ort_median_ms": 0.08199999865610152,
+    "ort_p95_ms": 0.13155999586160758,
+    "median_difference_ms": 0.540600001841085,
+    "run_to_run_median_variation_ms": 0.5018799954996211
+  }
+}

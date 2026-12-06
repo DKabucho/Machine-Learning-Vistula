@@ -1,0 +1,15 @@
+{
+  "workload": "single-sample Fashion-MNIST CNN inference",
+  "model": "32/64-channel 2-convolution CNN",
+  "dataset": "FashionMNIST test set",
+  "metric": "latency percentiles (ms) and throughput (samples/s)",
+  "warmup_repetitions": 10,
+  "measurement_repetitions": 100,
+  "seed": 42,
+  "controlled_conditions": [
+    "Close unnecessary applications before benchmarking",
+    "Connect laptop to AC power",
+    "Run from the same Python environment and repository",
+    "Use CPU only"
+  ]
+}
