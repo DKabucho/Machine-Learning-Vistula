@@ -177,6 +177,21 @@ def make_models(config: dict[str, Any]) -> dict[str, Pipeline]:
     return {"ridge": ridge, "histogram_gradient_boosting": boosting}
 
 
+def deployment_checks(
+    mae: float,
+    latency_ms: float,
+    size_mb: float,
+    config: dict[str, Any],
+) -> dict[str, bool]:
+    return {
+        "mae_target_pass": bool(mae <= float(config["mae_target_usd"])),
+        "latency_target_pass": bool(
+            latency_ms <= float(config["latency_target_ms"])
+        ),
+        "size_target_pass": bool(size_mb <= float(config["size_target_mb"])),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Train a reproducible used-car price baseline."
@@ -198,7 +213,11 @@ def main() -> None:
             "and place vehicles.csv at this path."
         )
 
-    frame = pd.read_csv(csv_path)
+    frame = pd.read_csv(
+        csv_path,
+        usecols=FEATURES + [config["target_column"]],
+        low_memory=False,
+    )
     required = set(FEATURES + [config["target_column"]])
     missing = sorted(required.difference(frame.columns))
     if missing:
@@ -245,8 +264,8 @@ def main() -> None:
         comparison.append(
             {
                 "model": name,
-                "validation_mae_usd": mean_absolute_error(
-                    y_validation, validation_predictions
+                "validation_mae_usd": float(
+                    mean_absolute_error(y_validation, validation_predictions)
                 ),
             }
         )
@@ -299,17 +318,14 @@ def main() -> None:
         "test_rows": int(len(test_frame)),
         "selected_model": best_name,
         "validation_comparison": comparison,
-        "mae_usd": mae,
+        "mae_usd": float(mae),
         "median_absolute_error_usd": median_ae,
-        "rmse_usd": rmse,
-        "r_squared": r_squared,
+        "rmse_usd": float(rmse),
+        "r_squared": float(r_squared),
         "single_request_p95_latency_ms": p95_latency,
         "serialized_size_mb": size_mb,
-        "mae_target_pass": mae <= float(config["mae_target_usd"]),
-        "latency_target_pass": p95_latency
-        <= float(config["latency_target_ms"]),
-        "size_target_pass": size_mb <= float(config["size_target_mb"]),
     }
+    result.update(deployment_checks(mae, p95_latency, size_mb, config))
 
     with (output_dir / "baseline-metrics.json").open(
         "w", encoding="utf-8"

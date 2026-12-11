@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from run_baseline import (  # noqa: E402
     FEATURES,
     NUMERIC_FEATURES,
     clean_frame,
+    deployment_checks,
     make_models,
 )
 
@@ -70,3 +72,19 @@ def test_both_models_fit_and_predict_synthetic_data() -> None:
 def test_feature_groups_are_disjoint_and_cover_inputs() -> None:
     assert set(NUMERIC_FEATURES).isdisjoint(CATEGORICAL_FEATURES)
     assert set(NUMERIC_FEATURES + CATEGORICAL_FEATURES) == set(FEATURES)
+
+
+def test_deployment_checks_are_json_serializable() -> None:
+    checks = deployment_checks(
+        mae=2500,
+        latency_ms=81,
+        size_mb=1,
+        config=load_config(),
+    )
+
+    assert checks == {
+        "mae_target_pass": True,
+        "latency_target_pass": False,
+        "size_target_pass": True,
+    }
+    assert json.loads(json.dumps(checks)) == checks
