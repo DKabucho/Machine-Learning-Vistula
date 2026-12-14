@@ -4,7 +4,9 @@ import hashlib
 import json
 import math
 import time
+from collections import deque
 from pathlib import Path
+from threading import Lock
 from typing import Annotated, List
 
 import numpy as np
@@ -13,8 +15,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
-from scipy.stats import ks_2samp
 
+from .monitoring import evaluate_drift
 
 LAB_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = LAB_ROOT.parent
@@ -22,6 +24,8 @@ MODEL_PATH = REPOSITORY_ROOT / "Lab08" / "results" / "baseline.onnx"
 LOG_DIR = LAB_ROOT / "logs"
 REQUEST_LOG = LOG_DIR / "requests.jsonl"
 ALERT_LOG = LOG_DIR / "alerts.jsonl"
+REFERENCE_PATH = LAB_ROOT / "results" / "training_reference.npy"
+RECENT_PIXEL_WINDOW = 5000
 
 
 class PredictionRequest(BaseModel):
@@ -30,7 +34,7 @@ class PredictionRequest(BaseModel):
         Field(
             min_length=28,
             max_length=28,
-            description="28x28 normalized grayscale float32 values in [0, 1]",
+            description="28x28 grayscale pixels normalized to float32 values in [0, 1]",
         ),
     ]
 
@@ -44,7 +48,9 @@ class PredictionRequest(BaseModel):
                 raise ValueError("each image row must contain exactly 28 values")
             for value in row:
                 if not math.isfinite(value) or value < 0.0 or value > 1.0:
-                    raise ValueError("image values must be finite float32 values in [0, 1]")
+                    raise ValueError(
+                        "image values must be finite grayscale float32 values in [0, 1]"
+                    )
         return image
 
 
@@ -52,20 +58,6 @@ class PredictionResponse(BaseModel):
     prediction: int
     confidence: float
     probabilities: List[float]
-
-
-def psi(reference: np.ndarray, recent: np.ndarray, bins: int = 10) -> float:
-    reference = reference.astype(np.float64).ravel()
-    recent = recent.astype(np.float64).ravel()
-    breakpoints = np.quantile(reference, np.linspace(0.0, 1.0, bins + 1))
-    breakpoints = np.unique(breakpoints)
-    if breakpoints.size < 2:
-        return 0.0
-    ref_counts, _ = np.histogram(reference, bins=breakpoints)
-    recent_counts, _ = np.histogram(recent, bins=breakpoints)
-    ref_ratios = (ref_counts + 1e-6) / (ref_counts.sum() + 1e-6 * len(ref_counts))
-    recent_ratios = (recent_counts + 1e-6) / (recent_counts.sum() + 1e-6 * len(recent_counts))
-    return float(np.sum((recent_ratios - ref_ratios) * np.log(recent_ratios / ref_ratios)))
 
 
 def preprocess(image: List[List[float]]) -> np.ndarray:
@@ -86,7 +78,7 @@ async def invalid_request_handler(
     return JSONResponse(
         status_code=400,
         content={
-            "detail": "Invalid image: use exactly 28 rows and 28 columns with finite float32 values in [0, 1]",
+            "detail": "Invalid image: use exactly 28 rows and 28 columns with finite grayscale float32 values in [0, 1]",
         },
     )
 
@@ -95,16 +87,19 @@ async def invalid_request_handler(
 def load_model_once() -> None:
     if not MODEL_PATH.exists():
         raise RuntimeError(f"Model artifact not found: {MODEL_PATH}")
+    if not REFERENCE_PATH.exists():
+        raise RuntimeError(f"Training reference not found: {REFERENCE_PATH}")
     app.state.session = ort.InferenceSession(
         str(MODEL_PATH),
         providers=["CPUExecutionProvider"],
     )
     app.state.input_name = app.state.session.get_inputs()[0].name
-    app.state.recent_pixels = []
-    app.state.reference_pixels = np.asarray(
-        np.linspace(0.0, 1.0, 5000, dtype=np.float32),
-        dtype=np.float32,
-    )
+    app.state.recent_pixels = deque(maxlen=RECENT_PIXEL_WINDOW)
+    app.state.pixels_since_drift_check = 0
+    app.state.monitor_lock = Lock()
+    app.state.reference_pixels = np.load(REFERENCE_PATH, allow_pickle=False)
+    if app.state.reference_pixels.ndim != 1 or app.state.reference_pixels.size < 100:
+        raise RuntimeError(f"Training reference is invalid: {REFERENCE_PATH}")
 
 
 @app.get("/health")
@@ -133,9 +128,25 @@ def predict(payload: PredictionRequest) -> PredictionResponse:
     confidence = float(probabilities[prediction])
     latency_ms = (time.perf_counter() - started) * 1000.0
 
-    app.state.recent_pixels.extend(input_array.ravel().tolist())
-    if len(app.state.recent_pixels) > 10000:
-        app.state.recent_pixels = app.state.recent_pixels[-10000:]
+    raw_pixels = np.asarray(payload.image, dtype=np.float32).ravel()
+    recent_window = None
+    with app.state.monitor_lock:
+        app.state.recent_pixels.extend(raw_pixels.tolist())
+        app.state.pixels_since_drift_check += raw_pixels.size
+        if len(app.state.recent_pixels) == RECENT_PIXEL_WINDOW:
+            if app.state.pixels_since_drift_check >= RECENT_PIXEL_WINDOW:
+                recent_window = np.asarray(
+                    app.state.recent_pixels,
+                    dtype=np.float32,
+                )
+                app.state.pixels_since_drift_check = 0
+    if recent_window is not None:
+        drift_result = evaluate_drift(
+            app.state.reference_pixels,
+            recent_window,
+        )
+        with ALERT_LOG.open("a", encoding="utf-8") as alert_file:
+            alert_file.write(json.dumps(drift_result) + "\n")
 
     log_entry = {
         "time": time.time(),

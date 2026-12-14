@@ -1,4 +1,4 @@
-import sys
+import json
 from pathlib import Path
 
 import numpy as np
@@ -6,13 +6,12 @@ import pytest
 import onnxruntime as ort
 from torchvision import datasets, transforms
 from fastapi.testclient import TestClient
-from scipy.stats import ks_2samp
 
 LAB_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(LAB_ROOT / "src"))
 
-from drift import evaluate_drift
-from service import app, preprocess, psi
+from Lab10.src.drift import evaluate_drift
+from Lab10.src import service
+from Lab10.src.service import RECENT_PIXEL_WINDOW, app, preprocess
 
 
 @pytest.fixture()
@@ -51,11 +50,13 @@ def test_predict(client: TestClient) -> None:
         {"image": np.zeros((27, 28)).tolist()},
         {"image": np.zeros((28, 27)).tolist()},
         {"image": np.full((28, 28), 1.5).tolist()},
+        {"image": np.full((28, 28), float("nan")).tolist()},
     ],
 )
-def test_invalid_shapes_and_ranges_return_422(client: TestClient, payload: dict) -> None:
+def test_invalid_shapes_and_ranges_return_400(client: TestClient, payload: dict) -> None:
     response = client.post("/predict", json=payload)
-    assert 400 <= response.status_code < 500
+    assert response.status_code == 400
+    assert "28" in response.json()["detail"]
 
 
 def test_drift_alert_on_shift() -> None:
@@ -71,9 +72,24 @@ def test_drift_no_alert_for_same_distribution() -> None:
     rng = np.random.default_rng(42)
     reference = rng.random(5000)
     recent = rng.random(5000)
-    _, p_value = ks_2samp(reference, recent)
     result = evaluate_drift(reference, recent)
-    assert result["alert"] == (p_value < 0.01 or result["psi"] > 0.2)
+    assert not result["alert"]
+
+
+def test_api_compares_recent_inputs_with_training_reference(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    alert_log = tmp_path / "alerts.jsonl"
+    monkeypatch.setattr(service, "ALERT_LOG", alert_log)
+    image = np.full((28, 28), 0.9, dtype=np.float32).tolist()
+    for _ in range(7):
+        response = client.post("/predict", json={"image": image})
+        assert response.status_code == 200
+    assert len(app.state.recent_pixels) == RECENT_PIXEL_WINDOW
+    drift_result = json.loads(alert_log.read_text(encoding="utf-8").splitlines()[-1])
+    assert drift_result["alert"]
 
 
 def test_fixed_1000_image_regression_accuracy() -> None:
@@ -85,7 +101,7 @@ def test_fixed_1000_image_regression_accuracy() -> None:
     test_data = datasets.FashionMNIST(
         root=str(data_dir),
         train=False,
-        download=False,
+        download=True,
         transform=transform,
     )
     images = np.stack([test_data[index][0].numpy() for index in range(1000)])
