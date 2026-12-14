@@ -64,14 +64,22 @@ Reproduce:
 ## 4. Continuous integration
 
 `.github/workflows/lab10.yml` installs `requirements.txt` and runs
-`python -m pytest Lab10/tests -q` on every push and pull request. The passing
-local CI-equivalent run is recorded after running the command below.
+`python -m pytest Lab10/tests -q` on every push and pull request. GitHub Actions
+run [#2](https://github.com/DKabucho/Machine-Learning-Vistula/actions/runs/49294702247)
+passed on `main` for commit `82d4c9a`; dependency installation and the test job
+both succeeded.
 
-The deliberate failing run was the test case sending a non-finite NaN pixel:
-it exposed that FastAPI's default validation response could not serialize the
-invalid value as JSON. The service now returns a concise HTTP 400 response for
-that and other schema violations. The corrected test is included in the passing
-suite. No GitHub Actions run is claimed here; the workflow runs when pushed.
+The earlier GitHub Actions
+[run #1](https://github.com/DKabucho/Machine-Learning-Vistula/actions/runs/49023798867)
+failed because the regression test requested Fashion-MNIST with
+`download=False`, and the hosted runner had no cached dataset. The test now uses
+`download=True`, and the subsequent run passed.
+
+**Deliberate-failure evidence is still outstanding.** Run #1 was an unintended
+environment failure, not a deliberately induced failure. During development,
+a local invalid-NaN request exposed an error in the validation response; that
+was fixed and is now covered by the passing HTTP 400 test. It does not count as
+a deliberately failing GitHub Actions run.
 
 ## 5. Monitoring and drift
 
